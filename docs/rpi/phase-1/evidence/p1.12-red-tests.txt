@@ -1,0 +1,276 @@
+{
+  ts: '2026-11-27T22:49:01.386Z',
+  level: 'info',
+  request_id: '5559b0ec1b553c9dd5e6560ad350e2eb',
+  env: 'staging',
+  version: { worker: 'local', mechanism: '3.0.0', git: 'unknown' },
+  method: 'GET',
+  route: '/v1/audit/verify',
+  status: 401,
+  code: 'unauthorized',
+  duration_ms: 5
+}
+{
+  ts: '2026-11-27T22:49:01.389Z',
+  level: 'info',
+  request_id: 'bbff6c83779ed57d9489d065eec7a984',
+  env: 'staging',
+  version: { worker: 'local', mechanism: '3.0.0', git: 'unknown' },
+  method: 'GET',
+  route: '/v1/audit/verify',
+  status: 401,
+  code: 'unauthorized',
+  duration_ms: 1
+}
+✔ AC-12.1: unauthenticated chain verify is 401 and reads nothing (53.708949ms)
+{
+  ts: '2026-11-27T22:49:03.035Z',
+  level: 'info',
+  request_id: '648b83547dd4b2bb5f5c50dc7acc2457',
+  env: 'staging',
+  version: { worker: 'local', mechanism: '3.0.0', git: 'unknown' },
+  method: 'GET',
+  route: '/v1/audit/verify',
+  status: 200,
+  code: null,
+  duration_ms: 758
+}
+✖ AC-12.6: admin verify is incremental and bounded: 10,000 events, limit 1000 per call, a cursor to the head (1652.077876ms)
+✖ AC-12.4: the cron on a valid chain writes one checkpoint row and the KV anchor; the payload is signed and typed (7.978127ms)
+✖ AC-12.4: checkpoints chain: the next one names the previous one's hash (3.782689ms)
+✖ AC-12.4: a tampered event after the last checkpoint: the cron writes neither row nor anchor, and logs broken_at (6.19072ms)
+✖ AC-12.6: the cron is bounded per run and continues from its cursor (264.350539ms)
+{
+  ts: '2026-11-27T22:49:03.333Z',
+  level: 'info',
+  request_id: '9fd6964d6a7863a6cb4dc4326fc7abfc',
+  env: 'staging',
+  version: { worker: 'local', mechanism: '3.0.0', git: 'unknown' },
+  method: 'GET',
+  route: 'unmatched',
+  status: 404,
+  code: 'not_found',
+  duration_ms: 1
+}
+✖ AC-12.2: the public checkpoint reads one statement; before any checkpoint it is null (10.087213ms)
+✖ AC-12.3: a checkpoint never verifies as a receipt (7.208483ms)
+✖ AC-12.5: a restore that rewinds the chain (events after the restore point are gone) is detected: nothing written, status rewound (10.520502ms)
+✖ AC-12.5: a restore that rewinds the chain (the same seq numbers were written again with other events) is detected: nothing written, status rewound (8.259379ms)
+✖ AC-12.5: a stale (older) anchor raises no alarm (8.141867ms)
+✖ AC-12.5: an anchor that does not verify against our key is an alarm, not ignored (6.018724ms)
+✖ the cron without a signing key or KV binding refuses loudly and writes nothing (8.220565ms)
+✖ AC-12.2: verifyCheckpoint checks the latest checkpoint against the pinned key (16.134982ms)
+✖ AC-12.3: in the browser, a checkpoint never verifies as a receipt, and a receipt never as a checkpoint (6.993276ms)
+✖ AC-12.9: the Trust section shows the checkpoint and says what it proves and what it does not (1.39136ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 1
+ℹ fail 15
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2169.298769
+
+✖ failing tests:
+
+test at arbiter/test/checkpoint.test.mjs:66:1
+✖ AC-12.6: admin verify is incremental and bounded: 10,000 events, limit 1000 per call, a cursor to the head (1652.077876ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(last.checked <= 1000)
+  
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:75:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at arbiter/test/checkpoint.test.mjs:90:1
+✖ AC-12.4: the cron on a valid chain writes one checkpoint row and the KV anchor; the payload is signed and typed (7.978127ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:92:27)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:119:1
+✖ AC-12.4: checkpoints chain: the next one names the previous one's hash (3.782689ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:121:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:131:1
+✖ AC-12.4: a tampered event after the last checkpoint: the cron writes neither row nor anchor, and logs broken_at (6.19072ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:133:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:151:1
+✖ AC-12.6: the cron is bounded per run and continues from its cursor (264.350539ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:154:61)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:160:1
+✖ AC-12.2: the public checkpoint reads one statement; before any checkpoint it is null (10.087213ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   error: 'not_found',
+  +   message: 'No route for GET /v1/audit/checkpoint',
+  +   request_id: '9fd6964d6a7863a6cb4dc4326fc7abfc'
+  -   checkpoint: null,
+  -   status: 'ok'
+    }
+  
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:164:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { error: 'not_found', message: 'No route for GET /v1/audit/checkpoint', request_id: '9fd6964d6a7863a6cb4dc4326fc7abfc' },
+    expected: { status: 'ok', checkpoint: null },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at arbiter/test/checkpoint.test.mjs:174:1
+✖ AC-12.3: a checkpoint never verifies as a receipt (7.208483ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:176:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:198:3
+✖ AC-12.5: a restore that rewinds the chain (events after the restore point are gone) is detected: nothing written, status rewound (10.520502ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at rewindSetup (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:185:9)
+      at async TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:199:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:198:3
+✖ AC-12.5: a restore that rewinds the chain (the same seq numbers were written again with other events) is detected: nothing written, status rewound (8.259379ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at rewindSetup (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:185:9)
+      at async TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:199:35)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:230:1
+✖ AC-12.5: a stale (older) anchor raises no alarm (8.141867ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at rewindSetup (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:185:9)
+      at async TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:231:23)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:239:1
+✖ AC-12.5: an anchor that does not verify against our key is an alarm, not ignored (6.018724ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at rewindSetup (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:185:9)
+      at async TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:240:23)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at arbiter/test/checkpoint.test.mjs:249:1
+✖ the cron without a signing key or KV binding refuses loudly and writes nothing (8.220565ms)
+  TypeError: worker.scheduled is not a function
+      at file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:48
+      at captureLogs (file:///home/maxchichar/open-arbiter/arbiter/test/log-capture.mjs:10:26)
+      at cron (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:51:23)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/arbiter/test/checkpoint.test.mjs:252:34)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at sites/oja/tests/checkpoint-client.test.mjs:30:1
+✖ AC-12.2: verifyCheckpoint checks the latest checkpoint against the pinned key (16.134982ms)
+  TypeError: client.verifyCheckpoint is not a function
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/sites/oja/tests/checkpoint-client.test.mjs:33:33)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at sites/oja/tests/checkpoint-client.test.mjs:51:1
+✖ AC-12.3: in the browser, a checkpoint never verifies as a receipt, and a receipt never as a checkpoint (6.993276ms)
+  TypeError: worker.scheduled is not a function
+      at Object.cron (file:///home/maxchichar/open-arbiter/sites/oja/tests/checkpoint-client.test.mjs:26:29)
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/sites/oja/tests/checkpoint-client.test.mjs:53:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at sites/oja/tests/checkpoint-client.test.mjs:73:1
+✖ AC-12.9: the Trust section shows the checkpoint and says what it proves and what it does not (1.39136ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /id="checkpoint-status"[^>]*role="status"|role="status"[^>]*id="checkpoint-status"/. Input:
+  
+  ' class="wrap two" aria-labelledby="trust-h">\n' +
+    '      <div>\n' +
+    '        <h2 id="trust-h">Why you can trust the price</h2>\n' +
+    '        <ul class="ticks">\n' +
+    '          <li>The arbiter at <code id="arbiter-host">…</code> is open-source deterministic code. Same inputs, same price, every time.</li>\n' +
+    "          <li>Price = midpoint between the seller's sealed floor and the lower of your maximum and the list price, on a price step of ₦100, ₦200, ₦400 … per unit: the largest that is at most 2.5% of the list price.</li>\n" +
+    '          <li>Neither limit is ever returned or logged in public. An agreed price narrows each limit to one price step, however many deals are made; "no deal" says only that there was no overlap. Your AI provider sees what you tell the assistant.</li>\n' +
+    "          <li>Rebidding the same terms with a new maximum is refused, so no one can map a seller's floor.</li>\n" +
+    `          <li>Every step is written to a hash-chained audit log, and receipts are signed with ECDSA P-256 and checked against the key pinned in this site (<a id="jwks-link" href="#">arbiter's published key</a>).</li>\n` +
+    `          <li>Other agents can use it too, over MCP at <code id="mcp-url">…</code>, or by calling this site's network.</li>\n` +
+    '        </ul>\n' +
+    '      </div>\n' +
+    '      <div>\n' +
+    '        <h2>Check a receipt</h2>\n' +
+    '        <form id="verify-form" class="card">\n' +
+    '          <label>Receipt id <input id="v-id" required placeholder="rct_…"></label>\n' +
+    '          <button type="submit">Verify signature</button>\n' +
+    '          <p id="v-out" role="status"></p>\n' +
+    '        </form>\n' +
+    '      </div>\n' +
+    '    '
+  
+      at TestContext.<anonymous> (file:///home/maxchichar/open-arbiter/sites/oja/tests/checkpoint-client.test.mjs:76:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: ` class="wrap two" aria-labelledby="trust-h">\n      <div>\n        <h2 id="trust-h">Why you can trust the price</h2>\n        <ul class="ticks">\n          <li>The arbiter at <code id="arbiter-host">…</code> is open-source deterministic code. Same inputs, same price, every time.</li>\n          <li>Price = midpoint between the seller's sealed floor and the lower of your maximum and the list price, on a price step of ₦100, ₦200, ₦400 … per unit: the largest that is at most 2.5% of the list price.</li>\n          <li>Neither limit is ever returned or logged in public. An agreed price narrows each limit to one price step, however many deals are made; "no deal" says only that there was no overlap. Your AI provider sees what you tell the assistant.</li>\n          <li>Rebidding the same terms with a new maximum is refused, so no one can map a seller's floor.</li>\n          <li>Every step is written to a hash-chained audit log, and receipts are signed with ECDSA P-256 and checked against the key pinned in this site (<a id="jwks-link" href="#">arbiter's published key</a>).</li>\n          <li>Other agents can use it too, over MCP at <code id="mcp-url">…</code>, or by calling this site's network.</li>\n        </ul>\n      </div>\n      <div>\n        <h2>Check a receipt</h2>\n        <form id="verify-form" class="card">\n          <label>Receipt id <input id="v-id" required placeholder="rct_…"></label>\n          <button type="submit">Verify signature</button>\n          <p id="v-out" role="status"></p>\n        </form>\n      </div>\n    `,
+    expected: /id="checkpoint-status"[^>]*role="status"|role="status"[^>]*id="checkpoint-status"/,
+    operator: 'match',
+    diff: 'simple'
+  }
+exit: 1
