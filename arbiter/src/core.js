@@ -1,7 +1,7 @@
 // Open Arbiter service logic over a D1-compatible database.
 // `db` needs prepare(sql).bind(...).first() / .all() / .run(), as Cloudflare D1 provides.
 import { MECHANISM, LIMITS, checkListing, checkMandate, termsKey, resolve, canonicalJson, unitStep } from "./mechanism.js";
-import { newId, newToken, sha256Hex, generateSigningKey, publicFromPrivate, keyId, signPayload, verifyPayload } from "./crypto.js";
+import { newId, newToken, sha256Hex, generateSigningKey, publicFromPrivate, keyId, RECEIPT_TYPE, signPayload, verifyPayload } from "./crypto.js";
 
 import { ArbiterError } from "./errors.js";
 
@@ -30,7 +30,7 @@ const isTokenConflict = (e) => sqliteMessage(e).includes("UNIQUE constraint fail
  * oversell), UNIQUE events.prev_hash (linear chain), UNIQUE mandates.token_hash (idempotent create);
  * 0001_settle_attempt the R6 settle marker. Always every migration in this tree (a test checks it).
  */
-export const REQUIRED_MIGRATIONS = ["0000_baseline.sql", "0001_settle_attempt.sql", "0002_read_indexes.sql"];
+export const REQUIRED_MIGRATIONS = ["0000_baseline.sql", "0001_settle_attempt.sql", "0002_read_indexes.sql", "0003_checkpoints.sql"];
 /**
  * Negotiations per item per caller (salted IP hash) per rolling 24 h, unless the environment sets
  * MANDATES_PER_ITEM_PER_DAY. Load protection only: the price leakage bound comes from the nested
@@ -481,7 +481,7 @@ export class Arbiter {
     const { privateJwk, kid } = await this.key();
     const receiptId = newId("rct");
     const receipt = (auditHash) => ({
-      type: "open-arbiter/receipt",
+      type: RECEIPT_TYPE,
       version: 1,
       receipt_id: receiptId,
       mandate_id: m.id,
@@ -556,7 +556,7 @@ export class Arbiter {
     if (!receipt || typeof signature !== "string") return { valid: false, reason: "receipt and signature are required" };
     const { publicJwk } = await this.key();
     let valid = false;
-    try { valid = await verifyPayload(publicJwk, receipt, signature); } catch { valid = false; }
+    try { valid = await verifyPayload(publicJwk, receipt, signature, RECEIPT_TYPE); } catch { valid = false; }
     if (!valid) return { valid: false, reason: "signature does not match this arbiter's key" };
     const stored = await this.q("SELECT 1 FROM receipts WHERE id = ?", receipt.receipt_id).first();
     return { valid: true, recorded: Boolean(stored), receipt_id: receipt.receipt_id };

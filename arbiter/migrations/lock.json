@@ -1,5 +1,6 @@
 {
   "0000_baseline.sql": "84be46391dac6954b9b03709538bebfed625b8714ebeb0ca1e6f86e574f55493",
   "0001_settle_attempt.sql": "e88a57b62c14779af9b3174ab27387f3f70efcaf3cb399dbcf2412b3250b7e48",
-  "0002_read_indexes.sql": "df9ea4dfef65b441cf73785d4b0493ffb968d33f0e311d3eb5d5a280f51ae0c5"
+  "0002_read_indexes.sql": "df9ea4dfef65b441cf73785d4b0493ffb968d33f0e311d3eb5d5a280f51ae0c5",
+  "0003_checkpoints.sql": "4eeab4495e11afb02538cb91f26620e0f62f1d678520d0fa874ff9b724c02bbf"
 }

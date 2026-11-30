@@ -15,5 +15,6 @@ test("pubkey.mjs prints only the public key, with the kid the arbiter signs unde
   assert.equal(pub.kid, await keyId(publicJwk));
   const arb = new Arbiter(memoryD1(), { signingJwk: privateJwk });
   assert.equal((await arb.key()).kid, pub.kid);
-  assert.ok(await signPayload(privateJwk, { a: 1 }));
+  assert.ok(await signPayload(privateJwk, { type: "open-arbiter/receipt" }));
+  await assert.rejects(signPayload(privateJwk, { a: 1 }), /requires a type/);
 });

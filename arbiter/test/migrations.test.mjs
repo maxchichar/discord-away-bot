@@ -71,7 +71,7 @@ test("v0.0-seeded database: migrations apply; no row lost; chain, receipt and ac
   assert.equal(chain.ok, true);
   assert.equal(chain.head, V0.chain_head);
   const old = await arb.getReceipt(V0.settled.receipt_id);
-  assert.equal(await verifyPayload(V0.public_key, old.receipt, old.signature), true, "a v0.0 receipt still verifies against v0.0's key");
+  assert.equal(await verifyPayload(V0.public_key, old.receipt, old.signature, "open-arbiter/receipt"), true, "a v0.0 receipt still verifies against v0.0's key");
 
   // HEAD writes to the migrated database: accept the offer v0.0 left open.
   const acc = await arb.acceptOffer(V0.open.offer_ids[0], V0.open.buyer_token);

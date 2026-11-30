@@ -1,3 +1,4 @@
+import { verifyPages } from "./verify-pages.mjs";
 // End-to-end check against a running arbiter (local or deployed), over REST and MCP.
 //   node scripts/e2e.mjs http://localhost:8787
 import assert from "node:assert/strict";
@@ -20,7 +21,7 @@ const run = Date.now() % 1000; // vary terms so reruns are not refused as identi
 const hl = await call("GET", "/health");
 assert.equal(hl.status, 200, JSON.stringify(hl.data));
 assert.equal(hl.data.rate_limit, "binding+instance", "the IP_RATE_LIMIT binding is live under workerd (P1.7)");
-assert.equal(hl.data.migrations.applied, "0002_read_indexes.sql");
+assert.equal(hl.data.migrations.applied, "0003_checkpoints.sql");
 const cat = await call("GET", "/v1/catalog?sku=rice-50kg");
 assert.equal(cat.status, 200);
 assert.equal(cat.cors, "*");
@@ -59,7 +60,7 @@ const none = await rpc("tools/call", { name: "negotiate", arguments: { sku: "pal
 assert.equal(none.result.structuredContent.agreement, false);
 console.log(`MCP low bid -> agreement=false: "${none.result.structuredContent.message}"`);
 assert.equal((await call("GET", "/v1/audit/verify")).status, 401, "chain verify is admin-only (P1.7)");
-const audit = await call("GET", "/v1/audit/verify", { token: admin });
+const audit = await verifyPages(call, admin);
 assert.equal(audit.data.ok, true);
-console.log(`audit chain intact: ${audit.data.events} events`);
+console.log(`audit chain intact: ${audit.data.to.count} events`);
 console.log("E2E OK");

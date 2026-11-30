@@ -111,6 +111,7 @@ Every error is JSON `{"error": "<code>", "message": "...", "request_id": "..."}`
 | `internal` | 500 | An unexpected error. Whether a write happened is unknown; the request_id identifies it in the logs. |
 | `misconfigured` | 500 | The deployment is missing its signing key or its database migrations; nothing was written. |
 | `busy` | 503 | The audit log is busy with concurrent writes; nothing was written. Retry shortly. |
+| `audit_rewound` | 503 | The KV anchor and D1 disagree. Inspect the incident before acknowledging the rewind. |
 | `db_unavailable` | 503 | /health: the database did not answer SELECT 1. |
 | `schema_outdated` | 503 | /health: the database has no migrations table; it was never migrated. |
 | `migrations_pending` | 503 | /health: a migration this Worker needs is not applied; it refuses writes until it is. |

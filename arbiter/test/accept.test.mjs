@@ -139,7 +139,7 @@ test("the receipt names the committed OFFER_ACCEPTED event, even after a chain r
   assert.equal(conflicts, 2);
   const ev = await db.prepare("SELECT hash FROM events WHERE mandate_id = ? AND kind = 'OFFER_ACCEPTED'").bind(m.mandate_id).first();
   assert.equal(r.receipt.audit_hash, ev.hash);
-  assert.equal(await verifyPayload((await arb.jwks()).keys[0], r.receipt, r.signature), true);
+  assert.equal(await verifyPayload((await arb.jwks()).keys[0], r.receipt, r.signature, "open-arbiter/receipt"), true);
   const stored = await arb.getReceipt(r.receipt.receipt_id);
   assert.deepEqual(stored.receipt, r.receipt);
 }));

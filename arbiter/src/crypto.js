@@ -48,13 +48,24 @@ export async function keyId(publicJwk) {
   return (await sha256Hex(canonicalJson({ crv, kty, x, y }))).slice(0, 16);
 }
 
+export const RECEIPT_TYPE = "open-arbiter/receipt";
+export const CHECKPOINT_TYPE = "open-arbiter/checkpoint";
+
+function hasSignedType(payload) {
+  return payload && typeof payload === "object" && !Array.isArray(payload)
+    && Object.prototype.propertyIsEnumerable.call(payload, "type")
+    && typeof payload.type === "string" && payload.type.trim().length > 0;
+}
+
 export async function signPayload(privateJwk, payload) {
+  if (!hasSignedType(payload)) throw new TypeError("A signed payload requires a type.");
   const key = await crypto.subtle.importKey("jwk", { ...privateJwk, key_ops: ["sign"] }, ALG, false, ["sign"]);
   const sig = await crypto.subtle.sign(SIGN, key, enc.encode(canonicalJson(payload)));
   return b64url(sig);
 }
 
-export async function verifyPayload(publicJwk, payload, signature) {
+export async function verifyPayload(publicJwk, payload, signature, expectedType) {
+  if (!hasSignedType(payload) || payload.type !== expectedType) return false;
   const { kty, crv, x, y } = publicJwk;
   const key = await crypto.subtle.importKey("jwk", { kty, crv, x, y, key_ops: ["verify"] }, ALG, false, ["verify"]);
   return crypto.subtle.verify(SIGN, key, fromB64url(signature), enc.encode(canonicalJson(payload)));

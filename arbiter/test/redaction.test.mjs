@@ -1,7 +1,7 @@
 // P1.5 AC-5.5: drive every endpoint and MCP tool, success and failure paths, with sentinel values,
 // and check that no log line holds any of them (raw, kobo, naira or hex). Also checks AC-5.3 at run
 // time: every error response's status is its code's status in the registry.
-// The cron handler does not exist yet (P1.12 writes it); this test drives worker.scheduled once it does.
+// Include the scheduled invocation in the same sentinel scan.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
@@ -95,6 +95,8 @@ async function drive({ withKey = true, faults = false } = {}) {
     await f("/v1/receipts/rct_unknown");
     await f("/v1/receipts/verify", { method: "POST", body: receipt });
     await f("/v1/receipts/verify", { method: "POST", body: { receipt: { receipt_id: "rct_x" }, signature: "AAAA" } });
+    await f("/v1/audit/checkpoint");
+    await f("/v1/audit/acknowledge-rewind", { method: "POST", token: ADMIN });
     await f("/v1/audit/verify");
     await f("/v1/audit/verify", { token: ADMIN });
     await f("/v1/catalog?limit=1"); await f("/v1/catalog?after=bad"); await f("/v1/catalog?limit=0");
@@ -128,9 +130,7 @@ async function drive({ withKey = true, faults = false } = {}) {
     env.IP_LIMIT_PER_60S = "1";
     await f("/v1/catalog");
     env.IP_LIMIT_PER_60S = "1000000";
-    if (typeof worker.scheduled === "function") {
-      await worker.scheduled({ cron: "0 2 * * *", scheduledTime: Date.now() }, env, { waitUntil() {} });
-    }
+    await worker.scheduled({ cron: "0 2 * * *", scheduledTime: Date.now() }, env, { waitUntil() {} });
   });
   return { calls, secrets, responses };
 }
@@ -145,7 +145,9 @@ function assertClean({ calls, secrets }) {
 test("no log line holds a floor, a maximum, a buyer secret or token, the admin token, a vendor key, the JWK d, the salt or the IP", async () => {
   const run = await drive();
   assert.ok(run.responses.length >= 50, `drove ${run.responses.length} requests`);
-  assert.equal(run.calls.length, run.responses.length, "one log line per request");
+  const cron = run.calls.filter((c) => c.args[0]?.event === "audit_cron");
+  assert.equal(cron.length, 1, "one scheduled invocation");
+  assert.equal(run.calls.length - cron.length, run.responses.length, "one log line per request");
   assertClean(run);
 });
 

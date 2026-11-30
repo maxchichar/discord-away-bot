@@ -7,7 +7,7 @@
 
 ## Context
 
-Every state change writes an event to `events`. Each event's `hash` is the SHA-256 of `canonicalJson({at, kind, mandate_id, payload, prev})`, and `prev` is the previous event's hash (`"genesis"` for the first). `GET /v1/audit/verify` walks the chain in `seq` order. Receipts carry the `OFFER_ACCEPTED` event hash (`audit_hash`), which ties each signed receipt to a position in the log.
+Every state change writes an event to `events`. Each event's `hash` is the SHA-256 of `canonicalJson({at, kind, mandate_id, payload, prev})`, and `prev` is the previous event's hash (`"genesis"` for the first). Administrators page through the chain in `seq` order with `GET /v1/audit/verify`. Public clients read the latest signed checkpoint. [ADR 0006](0006-signed-checkpoints.md) Receipts carry the `OFFER_ACCEPTED` event hash (`audit_hash`), which ties each signed receipt to a position in the log.
 
 Before slice 2, the head was read and the event appended in separate steps, outside the business write. Concurrent writers read the same head and forked the chain (`broken_at: 22, 15, 23` in slice 0 on wrangler dev). The business row could also commit without its event.
 

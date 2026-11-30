@@ -37,6 +37,7 @@ export function signingJwkOf(env) {
 
 /** One literal ArbiterError per /health code (the registry test scans for literals). */
 const FAILURES = {
+  audit_rewound: (o) => new ArbiterError("audit_rewound", "The audit chain was rewound.", o),
   db_unavailable: (o) => new ArbiterError("db_unavailable", "The database is not answering.", o),
   schema_outdated: (o) => new ArbiterError("schema_outdated", "The database has never been migrated.", o),
   migrations_pending: (o) => new ArbiterError("migrations_pending", "A migration this arbiter needs has not been applied.", o),
@@ -69,6 +70,8 @@ export async function health(db, env) {
   return { ok: true, ...structuredClone(out) };
 }
 
+export function invalidateHealth(db) { cache.delete(db); }
+
 async function runChecks(db, env, now) {
   const out = { version: versionOf(env), db: "unknown", key: { loaded: false, kid: null, source: null }, migrations: { latest: REQUIRED_MIGRATIONS.at(-1), applied: null }, schema: "unknown", rate_limit: env?.IP_RATE_LIMIT?.limit ? "binding+instance" : "instance", checked_at: new Date(now).toISOString() };
   let failed = null;
@@ -95,6 +98,17 @@ async function runChecks(db, env, now) {
     }
   }
 
+  let devKid;
+  if (out.schema === "ok") {
+    const localKey = env?.DEV === "1" && !DEPLOYED_ENVS.has(env?.ENVIRONMENT);
+    const kid = localKey ? "(SELECT id FROM signing_keys ORDER BY created_at LIMIT 1)" : "NULL";
+    try {
+      const row = await db.prepare(`SELECT rewound, ${kid} AS kid FROM audit_public WHERE id = 1`).first();
+      if (row.rewound) fail("audit_rewound");
+      devKid = row.kid;
+    } catch { fail("db_unavailable"); }
+  }
+
   const deployed = DEPLOYED_ENVS.has(env?.ENVIRONMENT);
   if (deployed && env?.DEV === "1") {
     out.key.source = "dev";
@@ -111,12 +125,7 @@ async function runChecks(db, env, now) {
       out.key = { loaded: true, kid: await keyId(publicFromPrivate(jwk)), source: "secret" };
     } else if (out.key.source === null && env?.DEV === "1") {
       out.key.source = "dev"; // local only: generated on first signature
-      if (out.db === "ok") {
-        try {
-          const row = await db.prepare("SELECT id FROM signing_keys ORDER BY created_at LIMIT 1").first();
-          if (row) out.key = { loaded: true, kid: row.id, source: "dev" };
-        } catch { /* reported by the schema check */ }
-      }
+      if (devKid) out.key = { loaded: true, kid: devKid, source: "dev" };
     } else if (out.key.source === null) {
       fail("key_missing");
     }

@@ -4,7 +4,8 @@ import { handleRpc, presentOutcome, presentCatalog, TOOLS } from "./mcp.js";
 import { MECHANISM } from "./mechanism.js";
 import { sha256Hex } from "./crypto.js";
 import { requestIdFor, routeOf, errorFingerprint, logLine } from "./log.js";
-import { health, signingJwkOf } from "./health.js";
+import { adminVerify, publicCheckpoint, runAuditCron, acknowledgeRewind } from "./audit.js";
+import { invalidateHealth, health, signingJwkOf } from "./health.js";
 import { enforceIpLimit, ipHash, ipLimit, mandateCap, MCP_BATCH_MAX } from "./quota.js";
 const WRITE_TOOLS = new Set(["negotiate", "accept_offer"]);
 import { CATALOG_PAGE_MAX } from "./core.js";
@@ -44,7 +45,22 @@ function callerOrigin(req) {
 // costs one query per database binding per instance, not one per write.
 const schemaVerified = new WeakSet();
 
+function arbiterFor(env) {
+  return new Arbiter(env.DB, {
+    signingJwk: signingJwkOf(env) ?? undefined,
+    allowGeneratedKey: env.DEV === "1", // only local development may generate a key
+    schemaVerified,
+    mandateCap: mandateCap(env),
+  });
+}
+
 export default {
+  async scheduled(controller, env) {
+    const result = await runAuditCron(arbiterFor(env), env, controller.scheduledTime);
+    if (result.outcome === "rewound") invalidateHealth(env.DB);
+    const level = ["rewound", "broken", "misconfigured", "anchor_failed"].includes(result.outcome) ? "error" : "info";
+    console.log({ event: "audit_cron", level, env: env.ENVIRONMENT, ...result });
+  },
   /**
    * Every request: one log line (P1.5), an x-request-id header, and errors as {error, message,
    * request_id} with the registry's status. The log line never holds a body, a header, the raw
@@ -86,12 +102,7 @@ async function route(req, env, rec) {
     const path = url.pathname.replace(/\/+$/, "") || "/";
     // Before the Arbiter is built: /health reports a bad key secret instead of failing on it.
     if (req.method === "GET" && path === "/health") return json(await health(env.DB, env), 200, { "cache-control": "no-store" });
-    const arb = new Arbiter(env.DB, {
-      signingJwk: signingJwkOf(env) ?? undefined,
-      allowGeneratedKey: env.DEV === "1", // only local development may generate a key
-      schemaVerified,
-      mandateCap: mandateCap(env),
-    });
+    const arb = arbiterFor(env);
       // ---- discovery ----
       if (req.method === "GET" && path === "/") {
         return json({
@@ -136,10 +147,21 @@ async function route(req, env, rec) {
       let m;
       if (req.method === "GET" && (m = path.match(/^\/v1\/receipts\/(rct_[\w-]+)$/))) return json(await arb.getReceipt(m[1]));
       if (req.method === "POST" && path === "/v1/receipts/verify") return json(await arb.verifyReceipt(await body(req)));
-      // Reads the whole chain, so admin only (P1.7 AC-7.2); P1.12 adds signed checkpoints.
+      if (req.method === "GET" && path === "/v1/audit/checkpoint") return json(await publicCheckpoint(arb));
       if (req.method === "GET" && path === "/v1/audit/verify") {
         if (!env.ADMIN_TOKEN || bearer(req) !== env.ADMIN_TOKEN) throw new ArbiterError("unauthorized", "Admin token required.");
-        return json(await arb.verifyChain());
+        const q = url.searchParams;
+        const limit = q.get("limit");
+        return json(await adminVerify(arb, {
+          limit: limit === null ? undefined : (/^\d{1,4}$/.test(limit) ? Number(limit) : NaN),
+          full: q.get("full") === "1", after: q.get("after") ?? undefined,
+        }));
+      }
+      if (req.method === "POST" && path === "/v1/audit/acknowledge-rewind") {
+        if (!env.ADMIN_TOKEN || bearer(req) !== env.ADMIN_TOKEN) throw new ArbiterError("unauthorized", "Admin token required.");
+        const result = await acknowledgeRewind(arb, env);
+        invalidateHealth(env.DB);
+        return json(result);
       }
 
       // ---- admin ----

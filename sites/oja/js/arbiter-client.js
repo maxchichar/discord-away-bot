@@ -175,11 +175,28 @@ export class ArbiterClient {
    * says so in `key_source`. Any other arbiter's receipts are reported as not verified.
    */
   async verify({ receipt, signature, key_id }) {
+    return this.#verifySigned(receipt, signature, key_id, "open-arbiter/receipt");
+  }
+
+  async verifyCheckpoint() {
+    const r = await this.#call("GET", "/v1/audit/checkpoint");
+    if (!r.ok) return r;
+    const { status, checkpoint } = r.data;
+    if (!checkpoint) return { ok: true, status, checkpoint: null };
+    const { payload, signature, key_id } = checkpoint;
+    const result = await this.#verifySigned(payload, signature, key_id, "open-arbiter/checkpoint");
+    return { ...result, status, ...(result.valid ? { at: payload.at, event_count: payload.event_count } : {}) };
+  }
+
+  async #verifySigned(payload, signature, key_id, expectedType) {
+    if (!payload || Array.isArray(payload) || !Object.prototype.propertyIsEnumerable.call(payload, "type") || payload.type !== expectedType) {
+      return { ok: true, valid: false, reason: `This payload is not a ${expectedType.split("/")[1]}.` };
+    }
     let jwk, source;
     if (this.#pinned.length) {
       jwk = this.#pinned.find((k) => k.kid === key_id);
       source = "pinned";
-      if (!jwk) return { ok: true, valid: false, key_source: source, reason: "This receipt is not signed with the arbiter key pinned in this site." };
+      if (!jwk) return { ok: true, valid: false, key_source: source, reason: "This record is not signed with the arbiter key pinned in this site." };
     } else if (LOOPBACK.has(new URL(this.baseUrl).hostname)) {
       if (!this.#jwks) {
         const r = await this.#call("GET", "/.well-known/jwks.json");
@@ -188,15 +205,15 @@ export class ArbiterClient {
       }
       jwk = this.#jwks.find((k) => k.kid === key_id);
       source = "dev-jwks";
-      if (!jwk) return { ok: true, valid: false, key_source: source, reason: "No published key matches this receipt." };
+      if (!jwk) return { ok: true, valid: false, key_source: source, reason: "No published key matches this record." };
     } else {
-      return { ok: true, valid: false, key_source: "none", reason: "No arbiter key is pinned in this site, so receipts cannot be verified." };
+      return { ok: true, valid: false, key_source: "none", reason: "No arbiter key is pinned in this site, so signatures cannot be verified." };
     }
     const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, key_ops: ["verify"] },
       { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
     let valid = false;
     try {
-      valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64url(signature), enc.encode(canonicalJson(receipt)));
+      valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64url(signature), enc.encode(canonicalJson(payload)));
     } catch { valid = false; }
     return { ok: true, valid, key_id: jwk.kid, key_source: source };
   }

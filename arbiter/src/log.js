@@ -14,6 +14,8 @@ const ROUTES = [
   [/^\/v1\/catalog$/, "/v1/catalog"],
   [/^\/v1\/receipts\/verify$/, "/v1/receipts/verify"],
   [/^\/v1\/receipts\/rct_[\w-]+$/, "/v1/receipts/:id"],
+  [/^\/v1\/audit\/checkpoint$/, "/v1/audit/checkpoint"],
+  [/^\/v1\/audit\/acknowledge-rewind$/, "/v1/audit/acknowledge-rewind"],
   [/^\/v1\/audit\/verify$/, "/v1/audit/verify"],
   [/^\/v1\/vendors$/, "/v1/vendors"],
   [/^\/v1\/listings$/, "/v1/listings"],

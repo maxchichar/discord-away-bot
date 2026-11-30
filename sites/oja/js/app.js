@@ -143,6 +143,13 @@ export function start() {
   $("#jwks-link").href = `${m.client.baseUrl}/.well-known/jwks.json`;
   $("#mcp-url").textContent = `${m.client.baseUrl}/mcp`;
   renderNegotiations(m);
+  m.client.verifyCheckpoint().then((r) => {
+    const status = $("#checkpoint-status");
+    if (r.status === "rewound") status.textContent = "The arbiter reports that the audit log was rewound.";
+    else if (r.valid) status.textContent = `Checkpoint for ${r.event_count} events at ${r.at}. Verified with ${r.key_source === "pinned" ? "the pinned key" : "a local development key (unpinned)"}.`;
+    else if (r.ok && r.checkpoint === null) status.textContent = "No checkpoint has been published yet.";
+    else status.textContent = "The latest checkpoint could not be verified.";
+  }).catch(() => { $("#checkpoint-status").textContent = "Checkpoint unavailable."; });
   m.refreshCatalog();
   setInterval(() => renderNegotiations(m), 30_000); // offers expire
 }

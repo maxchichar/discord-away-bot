@@ -22,6 +22,7 @@ export const ERRORS = Object.freeze({
   misconfigured: { status: 500, meaning: "The deployment is missing its signing key or its database migrations; nothing was written." },
   busy: { status: 503, meaning: "The audit log is busy with concurrent writes; nothing was written. Retry shortly." },
   // GET /health only (P1.6). The body also carries every check, so one call shows what is wrong.
+  audit_rewound: { status: 503, meaning: "/health: the audit chain was rewound." },
   db_unavailable: { status: 503, meaning: "/health: the database did not answer SELECT 1." },
   schema_outdated: { status: 503, meaning: "/health: the database has no migrations table; it was never migrated." },
   migrations_pending: { status: 503, meaning: "/health: a migration this Worker needs is not applied; it refuses writes until it is." },
