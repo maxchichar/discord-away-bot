@@ -48,7 +48,7 @@ test("AC-12.2: verifyCheckpoint checks the latest checkpoint against the pinned 
   assert.equal((await unpinned.verifyCheckpoint()).valid, false, "no pinned key and not loopback: not verified");
 });
 
-test("AC-12.3: in the browser, a checkpoint never verifies as a receipt, and a receipt never as a checkpoint", async () => {
+test("AC-12.3: the browser and arbiter reject a real signed record used as the other type", async () => {
   const a = await arbiter();
   await a.cron();
   const client = new ArbiterClient("https://arb.test", { fetchImpl: a.fetchImpl, pinnedKeys: [a.pub] });
@@ -70,6 +70,14 @@ test("AC-12.3: in the browser, a checkpoint never verifies as a receipt, and a r
   const asCheckpoint = await c2.verifyCheckpoint();
   assert.equal(asCheckpoint.valid, false);
   assert.match(asCheckpoint.reason, /not a checkpoint/);
+
+  const envelope = { payload: receipt, signature, key_id: a.pub.kid };
+  assert.equal((await a.arb.verifyReceipt({ receipt, signature })).valid, true);
+  await a.env.AUDIT_ANCHOR.put("checkpoint:latest", JSON.stringify(envelope));
+  await a.cron();
+  const latest = await (await a.fetchImpl("https://arb.test/v1/audit/checkpoint")).json();
+  assert.equal(latest.status, "rewound", "the arbiter refused the signed receipt as its checkpoint anchor");
+  assert.deepEqual(latest.checkpoint, ck.checkpoint);
 });
 
 test("AC-12.9: the Trust section shows the checkpoint and says what it proves and what it does not", () => {
