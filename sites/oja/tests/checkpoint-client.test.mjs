@@ -24,7 +24,7 @@ async function arbiter() {
   await arb.createVendor({ name: "Iya Basira Foodstuff" });
   const fetchImpl = (url, init = {}) => worker.fetch(new Request(url, init), env);
   const cron = () => worker.scheduled({ cron: "0 2 * * *", scheduledTime: Date.now() }, env, { waitUntil() {} });
-  return { env, pub, fetchImpl, cron };
+  return { arb, env, pub, fetchImpl, cron };
 }
 
 test("AC-12.2: verifyCheckpoint checks the latest checkpoint against the pinned key", async () => {
@@ -56,11 +56,13 @@ test("AC-12.3: in the browser, a checkpoint never verifies as a receipt, and a r
   const asReceipt = await client.verify({ receipt: ck.checkpoint.payload, signature: ck.checkpoint.signature, key_id: ck.checkpoint.key_id });
   assert.equal(asReceipt.valid, false);
   assert.match(asReceipt.reason, /not a receipt/);
-  // A correctly signed receipt-shaped payload served as the checkpoint.
-  const { privateJwk } = JSON.parse(JSON.stringify({ privateJwk: JSON.parse(a.env.ARBITER_SIGNING_JWK) }));
-  const { signPayload } = await import("../../../arbiter/src/crypto.js");
-  const receipt = { receipt_id: "rct_x", mandate_id: "man_x", total_cents: 1 };
-  const signature = await signPayload(privateJwk, receipt);
+  const seller = await a.arb.createVendor({ name: "Receipt fixture" });
+  const vendor = await a.arb.vendorByKey(seller.api_key);
+  await a.arb.upsertListing(vendor, { sku: "rice", title: "Rice", unit: "bag", ask_cents: 100000, floor_cents: 50000, stock: 1, delivery_hours: 1 });
+  const mandate = await a.arb.createMandate({ sku: "rice", quantity: 1, max_total_cents: 100000, deliver_within_hours: 2 }, { buyerKey: "test" });
+  const { offers } = await a.arb.resolveMandate(mandate.mandate_id, mandate.buyer_token);
+  const { receipt, signature } = await a.arb.acceptOffer(offers[0].offer_id, mandate.buyer_token);
+  assert.equal((await client.verify({ receipt, signature, key_id: a.pub.kid })).valid, true);
   const forged = async (url, init) => (String(url).endsWith("/v1/audit/checkpoint")
     ? new Response(JSON.stringify({ status: "ok", checkpoint: { payload: receipt, signature, key_id: a.pub.kid } }), { headers: { "content-type": "application/json" } })
     : a.fetchImpl(url, init));
